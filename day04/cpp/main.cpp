@@ -1,62 +1,75 @@
-// #include <fstream>
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 
-int get_min_repeats(const std::string &line) {
-  int ret{1};
-
+int process_line(const std::string &line) {
   int len = line.size();
-  int i{0};
 
-  while (i < ret && ret < len) {
-    if (line[i] != line[i + ret]) {
-      ret++;
-      i = 0;
-    } else {
-      i++;
+  int chunk_sz = 1;
+  for (; chunk_sz < len; chunk_sz++) {
+
+    std::string pattern = line.substr(0, chunk_sz);
+    int i = 0;
+    for (; i < len; i++) {
+      if (line[i] == '?') {
+        continue;
+      }
+
+      if (pattern[i % chunk_sz] == '?') {
+        pattern[i % chunk_sz] = line[i];
+        continue;
+      }
+      if (line[i] != pattern[i % chunk_sz]) {
+        break;
+      }
+    }
+
+    if (i == len) {
+      break;
     }
   }
 
-  return ret;
+  return chunk_sz;
 }
 
+std::string read_file_no_newline(std::ifstream &stream, size_t size);
+
 int main() {
-  auto test = [](const std::string &line, int expect) {
-    auto got = get_min_repeats(line);
-    if (expect == got) {
-      std::cout << "[PASS]: " << line << " => " << expect << "\n";
-    } else {
-      std::cout << "[FAIL]: " << line << " => " << got << "(wanted " << expect
-                << ")\n";
+
+  static constexpr const char *filepath{"input.txt"};
+
+  const auto part1 = []() {
+    auto f = std::ifstream{filepath};
+    std::string line;
+
+    int count{0};
+    while (std::getline(f, line)) {
+      count += process_line(line);
     }
+
+    std::cout << "part 1: " << count << "\n";
   };
 
-  struct testcase {
-    std::string str;
-    int expect;
+  const auto part2 = []() {
+    auto f2 = std::ifstream{filepath};
+    auto big_line =
+        read_file_no_newline(f2, std::filesystem::file_size(filepath));
+    auto count = process_line(big_line);
+    std::cout << "part 2: " << count << "\n";
   };
 
-  // clang-format off
-  testcase lines[] = {
-    {"rgbrgbrgbr", 3},
-    {"rv", 2},
-    {"ovyvo", 5},
-    {"ovyvoovyvoovyvo", 5},
-    {"bvbg", 4},
-    {"bvbgbvbg", 4},
-    {"bbbbbbb", 1},
-    {"abayzabayz", 5},
-  };
-  // clang-format on
-
-  for (const auto &line : lines) {
-    test(line.str, line.expect);
-  }
-
-  // auto f = std::ifstream{"input.txt"};
-  // std::string line;
-  // while (std::getline(f, line)) {
-  //   std::cout << line << " -> " << get_min_repeats(line) << "\n";
-  // }
+  part1();
+  part2();
 
   return 0;
+}
+
+std::string read_file_no_newline(std::ifstream &stream, size_t size) {
+  std::string ret(size, '\0');
+  stream.read(ret.data(), size);
+
+  ret.erase(std::remove(ret.begin(), ret.end(), '\n'), ret.end());
+
+  return ret;
 }
