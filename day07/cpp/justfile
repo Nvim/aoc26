@@ -1,0 +1,23 @@
+compiler  := "clang++"
+flags     := "-std=c++20 -Wall -Wextra -Wpedantic"
+optflags  := "-O2"
+build_dir := "build"
+target    := "main"
+
+# default recipe: show available commands
+default:
+    @just --list
+
+build:
+    mkdir -p {{build_dir}}
+    {{compiler}} {{flags}} {{optflags}} *.cpp -o {{build_dir}}/{{target}}
+
+debug:
+    mkdir -p {{build_dir}}
+    {{compiler}} {{flags}} -O0 -g *.cpp -o {{build_dir}}/{{target}}
+
+run: build
+    ./{{build_dir}}/{{target}}
+
+clean:
+    rm -rf {{build_dir}}
